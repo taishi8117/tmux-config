@@ -14,7 +14,9 @@ copy_use_osc52_fallback=$(tmux show-option -gvq "@copy_use_osc52_fallback")
 
 # Resolve copy backend: pbcopy (OSX), reattach-to-user-namespace (OSX), xclip/xsel (Linux)
 copy_backend=""
-if is_app_installed pbcopy; then
+if [ -n "${WAYLAND_DISPLAY-}" ] && is_app_installed wl-copy; then
+  copy_backend="wl-copy"
+elif is_app_installed pbcopy; then
   copy_backend="pbcopy"
 elif is_app_installed reattach-to-user-namespace; then
   copy_backend="reattach-to-user-namespace pbcopy"

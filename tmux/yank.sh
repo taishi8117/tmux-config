@@ -59,12 +59,9 @@ fi
 
 # build up OSC 52 ANSI escape sequence
 esc="\033]52;c;$( printf %s "$buf" | head -c $maxlen | base64 | tr -d '\r\n' )\a"
-esc="\033Ptmux;\033$esc\033\\"
 
-# resolve target terminal to send escape sequence
-# if we are on remote machine, send directly to SSH_TTY to transport escape sequence
-# to terminal on local machine, so data lands in clipboard on our local machine
-pane_active_tty=$(tmux list-panes -F "#{pane_active} #{pane_tty}" | awk '$1=="1" { print $2 }')
-target_tty="${SSH_TTY:-$pane_active_tty}"
-
-printf "$esc" > "$target_tty"
+# Send it, unwrapped, to the terminal of the client you copied from: that is
+# the ssh or mosh session you see now (SSH_TTY is the one that started tmux,
+# often long gone), and mosh, an outer tmux and the terminal all pass "52;c;".
+# (tmux's own copy sends "52;;", which mosh drops.)
+printf "$esc" > "$(tmux display-message -p '#{client_tty}')"

@@ -60,8 +60,14 @@ fi
 # build up OSC 52 ANSI escape sequence
 esc="\033]52;c;$( printf %s "$buf" | head -c $maxlen | base64 | tr -d '\r\n' )\a"
 
-# Send it, unwrapped, to the terminal of the client you copied from: that is
-# the ssh or mosh session you see now (SSH_TTY is the one that started tmux,
-# often long gone), and mosh, an outer tmux and the terminal all pass "52;c;".
-# (tmux's own copy sends "52;;", which mosh drops.)
-printf "$esc" > "$(tmux display-message -p '#{client_tty}')"
+# Send it, unwrapped, to the terminal of the client you copied from (SSH_TTY
+# is the one that started tmux, often long gone): mosh, an outer tmux and the
+# terminal all pass "52;c;". tmux's own "set-buffer -w" sends "52;;", which
+# mosh drops, so it is only for a terminal we may not write to (Tailscale SSH
+# gives root the pty); plain ssh passes it.
+client_tty=$(tmux display-message -p '#{client_tty}')
+if [ -w "$client_tty" ]; then
+  printf "$esc" > "$client_tty"
+else
+  tmux set-buffer -w -- "$buf"
+fi
